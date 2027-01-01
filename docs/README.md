@@ -63,6 +63,8 @@
 | 29  | [Engine Capability Matrix](./29-engine-capability-matrix.md)             | Per-engine capability support, gaps, and roadmap                                   |
 | 30  | [Plugin Sandboxing](./30-plugin-sandboxing.md)                           | Worker isolation, capabilities, and plugin limits                                  |
 | 31  | [Session Lifecycle: Invariant Catalog](./31-session-lifecycle-design.md) | The race windows the lifecycle defends, where each is defended, which spec pins it |
+| 32  | [Low-resource Self-hosting](./32-low-resource-self-hosting.md)           | Small-PC Compose preset, resource limits, and migration cautions                   |
+| 33  | [citn-web Integration](./33-citn-web-integration.md)                     | Server-side SDK, signed webhooks, and lightweight integration checklist            |
 
 **Examples**
 

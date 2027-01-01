@@ -202,6 +202,10 @@ docker compose -f docker-compose.dev.yml up -d
 # Swagger: http://localhost:2785/api/docs
 ```
 
+For a small self-hosted PC, the opt-in [low-resource preset](./docs/32-low-resource-self-hosting.md)
+uses Baileys + SQLite + local storage with bounded sessions, media, webhooks, CPU, RAM and PIDs. For
+the `citn-web` server integration, see the [SDK and signed-webhook guide](./docs/33-citn-web-integration.md).
+
 **Your API key.** The first boot generates an admin API key, prints it once in the log and stores it at
 `/app/data/.api-key` inside the container. Read it with `docker exec openwa-api cat /app/data/.api-key`
 (the file has no trailing newline, so the shell prompt follows the key on the same line; copy only the key),

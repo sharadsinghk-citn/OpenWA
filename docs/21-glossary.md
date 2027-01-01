@@ -119,7 +119,7 @@ Browser mode that runs without a GUI. Puppeteer runs Chrome in headless mode.
 
 ### Health Check
 
-Endpoints to check system health: `/api/health` (basic status; the running version is added only for an authenticated caller), `/api/health/live` (liveness) and `/api/health/ready` (readiness — probes both databases, and reports 503 while the process is draining). All three are public and exempt from rate limiting. The `/api` prefix is applied globally with no exclusions, so the unprefixed paths do not exist — container and Kubernetes probes must use the prefixed form.
+Endpoints to check system health: `/api/health` (basic status; the running version is added only for an authenticated caller), `/api/health/live` (liveness) and `/api/health/ready` (readiness — probes both databases, and reports 503 while the process is draining). All three are public and exempt from rate limiting. The `/api` prefix is applied globally with no exclusions, so container and Kubernetes probes must use the prefixed form. The only unprefixed aliases are the credential-bearing citn-web compatibility probes described in [33 - Integrating citn-web with OpenWA](./33-citn-web-integration.md); they require an API key and do not change the public health endpoints.
 
 ### Hook
 

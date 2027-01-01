@@ -15,6 +15,7 @@ import { ActiveKeyIndex } from './modules/auth/active-key-index';
 import { refuseUnrestorableImport, refuseUnrestorableImportBody } from './modules/infra/import-body-guard';
 import { requestContextMiddleware } from './common/middleware/request-context.middleware';
 import { requestMetricsBoundaryMiddleware } from './common/middleware/request-metrics.middleware';
+import { canonicalizeCitnWebLegacyRequest, rewriteCitnWebLegacyRequest } from './common/citn-web-compatibility';
 import { createLogger } from './common/services/logger.service';
 import { ShutdownService } from './common/services/shutdown.service';
 import { sharedConnectionHeld } from './common/utils/shared-connection';
@@ -81,6 +82,13 @@ export function configureApp(app: INestApplication, options: ConfigureAppOptions
     distDir: DASHBOARD_DIST,
     enabled: dashboardServingEnabled && dashboardBuildPresent,
   };
+
+  // Legacy citn-web URLs are rewritten before the SPA document handler and before Nest routing. The
+  // rewrite is credential-only, so an ordinary unauthenticated /health navigation is not changed.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    rewriteCitnWebLegacyRequest(req);
+    next();
+  });
 
   // First, so the HTTP RED series count every API response, the ones the middleware below answers itself
   // included (the shutdown 503, the %00 refusal, the in-flight budget, parser and nesting errors).
@@ -393,6 +401,17 @@ export function configureApp(app: INestApplication, options: ConfigureAppOptions
       },
     }),
   );
+
+  // Translate only the marked legacy citn-web send body after parsing. This runs before Nest's global
+  // ApiKeyGuard, so its normal chatId fence sees the recipient and the existing DTO validates it.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    try {
+      canonicalizeCitnWebLegacyRequest(req);
+      next();
+    } catch (error) {
+      next(error);
+    }
+  });
 
   // The raw scan above reads UTF-8 only. JSON in another UTF charset (UTF-16, even UTF-7) is decoded by the
   // parser, so its depth is walked on the parsed body here, with the same bound and the same answer. A

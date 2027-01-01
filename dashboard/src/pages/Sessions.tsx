@@ -49,6 +49,7 @@ import type { TFunction } from 'i18next';
 import { useSessionFeed } from '../hooks/useSessionFeed';
 import { useSessionCreateForm } from '../hooks/useSessionCreateForm';
 import { PageHeader } from '../components/PageHeader';
+import { CitnWebSetup } from '../components/CitnWebSetup';
 import { CustomSelect } from '../components/CustomSelect';
 import { Modal } from '../components/Modal';
 import './Sessions.css';
@@ -144,6 +145,9 @@ export function Sessions() {
   const canPair = canWrite && !deniedPermissions.includes('sessions:pair');
   const queryClient = useQueryClient();
   const [sessions, setSessions] = useState<Session[]>([]);
+  // Only the citn-web integration session gets the automatic one-time key popup after the normal
+  // New Session form creates it. Other sessions must not silently gain integration credentials.
+  const [citnWebAutoSession, setCitnWebAutoSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   // The full-page spinner belongs to the FIRST load only (see fetchSessions).
   const initialLoadDone = useRef(false);
@@ -319,6 +323,20 @@ export function Sessions() {
     clearQrCodeForSession,
   } = useSessionPairing({ sessions, sessionsRef, reloadSessions: fetchSessions, onQrRefused: showQrRefusal });
 
+  const handleSessionCreated = useCallback(
+    (newSession: Session) => {
+      // Functional append: never capture a stale `sessions` (a WS or fetch between the await and the
+      // setState would otherwise drop a row). Then invalidate the prefix so stats/groups/chats refresh.
+      rowWrites.current += 1;
+      updateSessions(current => [...current, newSession]);
+      // A refused earlier attempt left its message in the banner; nothing re-reads the list after a
+      // create, so clear it here. A failed list read keeps its banner.
+      if (!listReadFailed.current) setError(null);
+      void invalidateSessionQueries(queryClient, queryKeys.sessions);
+    },
+    [queryClient, updateSessions],
+  );
+
   const {
     showCreateModal,
     setShowCreateModal,
@@ -332,14 +350,8 @@ export function Sessions() {
     handleCreate,
   } = useSessionCreateForm({
     onCreated: newSession => {
-      // Functional append: never capture a stale `sessions` (a WS or fetch between the await and the
-      // setState would otherwise drop a row). Then invalidate the prefix so stats/groups/chats refresh.
-      rowWrites.current += 1;
-      updateSessions(current => [...current, newSession]);
-      // A refused earlier attempt left its message in the banner; nothing re-reads the list after a
-      // create, so clear it here. A failed list read keeps its banner.
-      if (!listReadFailed.current) setError(null);
-      void invalidateSessionQueries(queryClient, queryKeys.sessions);
+      handleSessionCreated(newSession);
+      if (newSession.name === 'citn-web') setCitnWebAutoSession(newSession);
     },
     // The hook's toast reports the refusal; a failed list read keeps the banner, since it still
     // describes the list on screen. A create that may have been made all the same reads the list first,
@@ -892,10 +904,29 @@ export function Sessions() {
         subtitle={t('sessions.subtitle')}
         actions={
           canCreate && (
-            <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
-              <Plus size={18} />
-              {t('sessions.newSession')}
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {isAdmin && canPair && !deniedPermissions.includes('apikeys:manage') && (
+                <CitnWebSetup
+                  sessions={sessions}
+                  autoSession={citnWebAutoSession}
+                  onSessionCreated={handleSessionCreated}
+                  onQrLogin={session => {
+                    if (session.status === 'ready') {
+                      toast.success(t('sessions.toasts.readyTitle'), t('sessions.toasts.readyDesc'));
+                      return;
+                    }
+                    // Open the existing QR modal immediately; it polls while the engine starts. This
+                    // also covers a newly created session whose first start response has no QR yet.
+                    void handleShowQR(session.id);
+                    void handleStart(session.id);
+                  }}
+                />
+              )}
+              <button className="btn-primary" onClick={() => setShowCreateModal(true)}>
+                <Plus size={18} />
+                {t('sessions.newSession')}
+              </button>
+            </div>
           )
         }
       />

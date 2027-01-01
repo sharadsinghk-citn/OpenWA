@@ -1,0 +1,106 @@
+# OpenWA low-resource Compose override
+#
+# Use this file IN ADDITION to the normal production compose file:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.low-resource.yml up -d --build
+#
+# It is intentionally an override, not a replacement: hardening, volumes, health checks and the
+# dashboard stay identical to the normal deployment. The defaults are for one or two light Baileys
+# sessions on a small self-hosted machine. They are starting points, not a guarantee for busy
+# accounts; see docs/32-low-resource-self-hosting.md before changing a live deployment.
+#
+# The LOW_RESOURCE_* values can be set in .env or the shell without changing this file. They do not
+# affect the normal docker-compose.yml deployment.
+services:
+  openwa-api:
+    # A hard ceiling prevents a runaway session from taking the whole host down with it. Baileys is
+    # used below because it does not start a Chromium process per WhatsApp session.
+    mem_limit: ${LOW_RESOURCE_MEM_LIMIT:-1536m}
+    cpus: ${LOW_RESOURCE_CPUS:-1}
+    pids_limit: ${LOW_RESOURCE_PIDS_LIMIT:-512}
+    environment:
+      NODE_ENV: 'production'
+      LOG_LEVEL: 'warn'
+
+      # Browser-free engine and a single-node, embedded-data deployment. Do not point an existing
+      # whatsapp-web.js session at Baileys without re-pairing it; the auth formats are different.
+      ENGINE_TYPE: 'baileys'
+      AUTO_START_SESSIONS: 'true'
+      MAX_CONCURRENT_SESSIONS: '2'
+      SESSION_DATA_PATH: '/app/data/sessions'
+      BAILEYS_AUTH_DIR: '/app/data/baileys'
+      BAILEYS_SYNC_FULL_HISTORY: 'false'
+      BAILEYS_MARK_ONLINE_ON_CONNECT: 'false'
+      SIMULATE_TYPING: 'false'
+      RESOLVE_LID_TO_PHONE: 'false'
+
+      # SQLite + local disk need no Postgres, Redis, MinIO or queue worker processes. These are
+      # deliberate pins for this opt-in preset, so an old data/.env.generated cannot silently turn
+      # the extra services back on. Use another override after this one to opt back into them.
+      DATABASE_TYPE: 'sqlite'
+      DATABASE_NAME: '/app/data/openwa.sqlite'
+      MAIN_DATABASE_TYPE: 'sqlite'
+      MAIN_DATABASE_NAME: '/app/data/main.sqlite'
+      DATABASE_SYNCHRONIZE: 'false'
+      MAIN_DATABASE_SYNCHRONIZE: 'false'
+      DATABASE_LOGGING: 'false'
+      SQLITE_JOURNAL_MODE: 'WAL'
+      STORAGE_TYPE: 'local'
+      STORAGE_LOCAL_PATH: '/app/data/media'
+      POSTGRES_BUILTIN: 'false'
+      REDIS_BUILTIN: 'false'
+      MINIO_BUILTIN: 'false'
+      REDIS_ENABLED: 'false'
+      QUEUE_ENABLED: 'false'
+      CACHE_ENABLED: 'false'
+
+      # Optional subsystems are not needed by a typical citn-web server-to-server integration.
+      # Re-enable them in a later override if the application actually uses those APIs.
+      MCP_ENABLED: 'false'
+      SEARCH_ENABLED: 'false'
+      SEARCH_PROVIDER: 'auto'
+      SEARCH_CONTAINS_ENABLED: 'false'
+      MEDIA_CONVERSION_ENABLED: 'false'
+      CHAT_MEDIA_ARCHIVE_ENABLED: 'false'
+      MESSAGE_INLINE_MEDIA: 'inline'
+      SERVE_DASHBOARD: 'true'
+      ENABLE_SWAGGER: 'false'
+      UPDATE_CHECK_ENABLED: 'false'
+
+      # Bound in-memory maps without deleting persisted message history. The normal message
+      # retention setting is intentionally not changed by this preset.
+      BAILEYS_SESSION_STORE_MAX_ENTRIES: '1000'
+      BAILEYS_CHAT_STATE_CACHE_MAX: '1000'
+      LID_MAPPING_CACHE_MAX: '1000'
+      AUTOMATION_MAX_PER_SESSION: '8'
+      BULK_MAX_CONCURRENT_BATCHES: '2'
+      STATS_CACHE_TTL_MS: '60000'
+
+      # Media is still downloadable, but a burst cannot allocate unlimited buffers or base64
+      # response bodies. Oversized inbound media is represented by OpenWA's omitted marker; the
+      # message itself is retained. Fetch media through the media route when needed.
+      MEDIA_DOWNLOAD_ENABLED: 'true'
+      MEDIA_DOWNLOAD_MAX_BYTES: '10485760'
+      MEDIA_DOWNLOAD_TIMEOUT_MS: '15000'
+      INBOUND_MEDIA_CONCURRENCY: '1'
+      INBOUND_MEDIA_GLOBAL_CONCURRENCY: '1'
+      STATUS_COLLECT_MEDIA_BUDGET_BYTES: '10485760'
+      MESSAGE_LIST_INLINE_MEDIA_BUDGET_BYTES: '1048576'
+      CHAT_HISTORY_MEDIA_BUDGET_BYTES: '2097152'
+      EXPORT_INLINE_MEDIA_BUDGET_BYTES: '1048576'
+
+      # Keep webhook delivery reliable while bounding concurrent outbound work and payload copies.
+      # Text-only citn-web integrations need no inline media; small media remains available up to
+      # the cap. Larger payloads are omitted/declined by the existing bounded-delivery behaviour.
+      WEBHOOK_CONTACT_DETAILS: 'false'
+      WEBHOOK_DISPATCH_CONCURRENCY: '2'
+      WEBHOOK_DISPATCH_MAX_QUEUED: '100'
+      WEBHOOK_MAX_PER_SESSION: '4'
+      WEBHOOK_MEDIA_INLINE_MAX_BYTES: '262144'
+      WEBHOOK_MAX_PAYLOAD_BYTES: '524288'
+      WEBHOOK_TIMEOUT: '10000'
+      WEBHOOK_RETRY_DELAY: '5000'
+
+      # Keep plugin code and state on the same persistent volume as the databases and sessions.
+      PLUGINS_DIR: '/app/data/plugins'
+      PLUGIN_STATE_DIR: '/app/data'

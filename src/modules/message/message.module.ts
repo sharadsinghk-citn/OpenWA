@@ -7,6 +7,8 @@ import { MessageTypeBackfillService } from './message-type-backfill.service';
 import { PendingMessageReaperService } from './pending-message-reaper.service';
 import { MessageRetentionService } from './message-retention.service';
 import { MessageController } from './message.controller';
+import { CitnWebCompatibilityController } from './citn-web-compatibility.controller';
+import { CitnWebSessionGuard } from './citn-web-session.guard';
 import { SessionModule } from '../session/session.module';
 import { TemplateModule } from '../template/template.module';
 import { ChatMediaModule } from '../chat-media/chat-media.module';
@@ -27,8 +29,9 @@ import { PLUGIN_MESSAGE_PORT } from '../../core/plugins/plugin-host-ports';
     TemplateModule,
     ChatMediaModule,
   ],
-  controllers: [MessageController],
+  controllers: [MessageController, CitnWebCompatibilityController],
   providers: [
+    CitnWebSessionGuard,
     MessageService,
     MessageSendService,
     BulkMessageService,
