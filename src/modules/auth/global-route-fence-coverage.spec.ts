@@ -25,6 +25,11 @@ const ALLOWLIST = new Map<string, string>([
   ['search.controller.ts :: search', 'scope-filters results via the calling key'],
   ['session.controller.ts :: findAll', 'scope-filters sessions to the key allowlist'],
   ['session.controller.ts :: getStats', 'scope-filters the aggregate to apiKey.allowedSessions in the service'],
+  // The legacy citn-web routes have no session path segment. Their route guard resolves exactly one
+  // allowedSession from the authenticated key and attaches it before any interceptor runs.
+  ['citn-web-compatibility.controller.ts :: health', "CitnWebSessionGuard resolves the key's sole session"],
+  ['citn-web-compatibility.controller.ts :: connectionState', "CitnWebSessionGuard resolves the key's sole session"],
+  ['citn-web-compatibility.controller.ts :: sendLegacyText', "CitnWebSessionGuard resolves the key's sole session"],
   // Integration instances live under :pluginId/:instanceId (not a session param), so the guard's
   // route-param fence cannot reach them. Every handler below re-scopes itself against the calling
   // key: reads resolve via sessionScopeVisible (out-of-scope ⇒ 404), writes via assertScopeWritable.

@@ -1596,5 +1596,24 @@
       "current": "यह सत्र"
     },
     "loading": "खोजा जा रहा है…"
+  },
+  "citnWeb": {
+    "setup": "citn-web setup",
+    "subtitle": "Connect OpenWA",
+    "session": "Session",
+    "newSession": "New session",
+    "existingSession": "Existing session",
+    "sessionName": "Session name",
+    "openwaUrl": "OpenWA URL",
+    "createContinue": "Create & continue",
+    "keyCreated": "Key created",
+    "apiKey": "API key",
+    "envFile": "backend/.env",
+    "copyEnv": "Copy .env",
+    "qrLogin": "QR login",
+    "serverOnly": "Server only",
+    "sessionId": "Session ID",
+    "qrHint": "Scan QR to link",
+    "selectSession": "Select session"
   }
 }
